@@ -27,6 +27,11 @@ def fixture(i=0, spells=("33917","77758")):
                mode="Live",patch="12.1.7",difficulty="+19",level=90,window=[0,60],fight_seconds=80,
                success=True,effective_ilvl=335,rank=i,max_rank=20,
                ranking_url="https://www.warcraftlogs.com/zone/rankings/1",shared_buttons=["33917","77758"])
+    ctx.update(ranking_zone="1",ranking_filters=dict(boss="2",metric="dps",spec="Guardian",**{"class":"Druid"}),
+               ranking_url="https://www.warcraftlogs.com/zone/rankings/1?class=Druid&spec=Guardian&boss=2&metric=dps",
+               rank_row=dict(rank=i,player=ctx["player"],report=run["url"],source="3",key="+19",
+                             date="2026-11-01",text=f"{i} p{i} +19"),
+               window_evidence=dict(targets="boss",phase="pull",duties="tank",buffs="same"))
     return src,ctx
 
 

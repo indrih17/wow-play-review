@@ -12,7 +12,7 @@ For a whole fight check both uses and omissions. Script output is a search aid. 
 ## Using a verified replay
 
 1. Read replay.json. Inspect gaps, counts, overlaps, starts, interruptions and timing conflicts. For a full [Guardian](guardian.md) WCL review use the [full capture](replay.md), including Rage, melee and outcome tables.
-2. Run `python scripts/rotation.py RESULT --kit kit.json --capture INBOX` and save the large JSON privately. Build kit.json as a mapping of verified spell ID strings to names and evidence including usable spells with no cast. Omit --kit when unknown. Omit --capture for local or non-Guardian input. Start with buttons.decisions for Guardian and the ability history for all specs. Check offensive leads and omissions independently of event markers. Work in slices by time or line. Use equivalent event comparisons when scripts are unavailable. Only Guardian has an integrated button comparison. For other specs verify mechanics and GCD classification separately.
+2. Run `python scripts/rotation.py RESULT --kit kit.json --capture INBOX` and save the large JSON privately. Build kit.json as a mapping of verified spell ID strings to names and evidence including usable spells with no cast. Omit --kit when unknown. Omit --capture for local or non-Guardian input. Start with buttons.decisions for Guardian and the ability history for all specs. Check offensive leads and omissions independently of event markers. Work in slices by time or line. Use equivalent event comparisons when scripts are unavailable. Guardian has built-in comparisons. Other specs need verified rules for their buttons and proc windows or manual event review.
 3. Reconcile buttons.decisions with gcd.csv. Use the `before` and `compare` fields to reconstruct what the player could see. Verify charges, haste, talents, cast queue, original proc and later refresh. An empty witness list means unknown. The 450 ms search margin is a heuristic. A nominal_gcd_edge is a timing question only. Read boundary separately. Nearby swings suggest access only to their own target and time. Check instance, facing, movement and target_basis.
 4. Inspect buttons.leads and buttons.refreshes alongside after. Walk back from a refresh to the first replaceable action. Check consumption, stacks, the next reset and what the alternative displaces. A successful consumer can still be late. Check unflagged decisions too. Never use a later proc as a reason the player should have acted earlier.
 5. Use `python scripts/moments.py RESULT --at SECONDS` to verify a disputed decision and any competing duties. The event index without --at is supplemental. Its order does not rank rotation mistakes.
@@ -30,6 +30,26 @@ Run the full audit before choosing lessons. Its overview is also available with 
 Read overlapping_choices as competing signals for the same press. Each row points back to the full decision. Check whether a stronger alternative was already usable on its own merits. Later events can measure consequences only. Review without_direct_row for absorption, misses, uncollected hits and target access before calling an attack wasted.
 
 Read overview.loadout and overview.replay_fingerprint. Use [comparisons](benchmarks.md) to check equipment, build and matched references. Missing profile fields do not invalidate the event pass.
+
+## Compact review
+
+Use overview.inspection_queue first. The full inspection_queue retains all grouped episodes. A single observed reset with several filler casts counts once. The order prioritizes investigation, not damage or blame. Check focus, chronological lines, also_check, next_use and control_to_verify against actual hits and target access. A recent swing is evidence for its own target only. If the opening Bear application predates WCL, inferred_bear_interval marks a bracket from Mangle to the first form removal. Verify that inference before relying on it.
+
+Revisit the raw signal windows for competing fixes, unavailable resources, unknown targets, stacked procs, unanswered refreshes and successful controls. Do not prescribe dropping an empowered action merely because a different buff later refreshed. Use a short ledger by reason with line lists, confirmed and rejected counts and exceptions. Per-line annotation is optional.
+
+On WCL import, pass --duration-ms and --bounds-source to from_link.py or rendered.py only for a verified unfiltered start at zero and end on the event clock. A key timer including penalties and the time of the last attack are not bounds. If bounds.complete is false, investigate the missing edges manually. For variable_or_wrong_cooldown check reductions and actual readiness instead of assuming a fixed period. no_fixed_slot only rules out an insertion preserving adjacent uses. Check zero-use kit entries too.
+
+## Other specializations
+
+For a non-Guardian spec create a temporary rules JSON from confirmed mechanics for this patch. Run decisions.py RESULT --rules FILE before rotation.py. The replay stores the rules. Check overview.adapter, unknown_actions and custom_signals. Without verified rules the adapter reports inventory only. Reconstruct unsupported interactions manually. Never make the player provide this file.
+
+Illustrative schema with synthetic spell IDs. Replace every ID and the source. List manually cast GCDs, off-GCDs, triggered effects and single-charge self buffs with their spenders and replaceable fillers. Add verified fixed cooldowns in seconds. Supply the corresponding aura events in the capture. Check refresh, removal, charges, resource constraints, targets and channel interruptions by hand. Missing events do not prove zero opportunities.
+
+```json
+{"spec":257,"patch":"12.1.7","source":"<mechanic and combat evidence>",
+ "gcd":[22,33],"off":[44],"triggered":[55],"cooldowns":{"44":90},
+ "signals":{"11":{"name":"Example","consumers":[33],"fillers":[22]}}}
+```
 
 ## Optional reproducible coverage check
 

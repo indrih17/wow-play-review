@@ -139,7 +139,35 @@ def output(folder,name,rows):
         writer.writeheader()
         writer.writerows(rows)
 
-def replay(folder):
+def initial_bear(run,events):
+    """Bracket an already active form between a bear-only cast and first removal."""
+    if (int(run["spec"])!=104 or not run.get("url") or not run.get("coverage",{}).get("bear")
+            or run.get("page_overlaps") or {"bear","casts"}.intersection(run.get("gaps",{}))):
+        return None
+    actor=str(run["guid"])
+    anchor=None
+    shift=None
+    for r in events:
+        if r["target"]==actor:
+            if r["event"] in LIFE_EVENTS:
+                return None
+            if r["id"]=="5487" and r["event"].startswith("SPELL_AURA_"):
+                if (anchor and r["event"]=="SPELL_AURA_REMOVED" and seconds(anchor)<seconds(r)
+                        and shift in (None,seconds(r))):
+                    return dict(after=seconds(anchor),until=seconds(r),lines=[anchor["line"],r["line"]])
+                return None
+        if r["source"]==actor and r["event"]==SUCCESS:
+            if r["id"] in {"5487","768","783","24858"}:
+                if r["id"]=="5487":
+                    return None
+                # WCL can list the Cat Form cast before Bear removal in the same batch.
+                if shift is None:
+                    shift=seconds(r)
+            elif r["id"]=="33917" and not anchor:
+                anchor=r
+    return None
+
+def replay(folder,custom=None):
     if not all((folder / f).is_file() for f in ("review.json", "events.csv")):
         raise ValueError("Missing replay inputs. Check the extraction result and --out directory. For local boss encounters use review.py --mode boss.")
     run=json.loads((folder/"review.json").read_text(encoding="utf-8"))
@@ -147,10 +175,14 @@ def replay(folder):
     spec=int(run["spec"])
     adapter=Path(__file__).resolve().parent.parent/"references"/(str(spec)+".json")
     rules=json.loads(adapter.read_text(encoding="utf-8")) if adapter.exists() else {}
+    if custom is not None:
+        import episodes
+        rules=episodes.validate(custom,run)
     names=rules.get("auras",{})
     with (folder/"events.csv").open(encoding="utf-8-sig") as file:
         events=list(csv.DictReader(file))
     events.sort(key=seconds)
+    bear_interval=initial_bear(run,events)
     casts=classify(events,g,rules)
     link_starts(events, g)
     linked = {r["start"]["line"] for r in casts if "start" in r}
@@ -226,6 +258,10 @@ def replay(folder):
             if life_boundary:flags.append("life-boundary")
             if tied:flags.append("boundary:"+"/".join(sorted(tied)))
             state={label:observed.get(key,"?") for key,label in names.items()}
+            if (bear_interval and state.get("Bear")=="?" and
+                    bear_interval["after"]<tick and t<bear_interval["until"] and not life_boundary):
+                state["Bear"]=1
+                flags.append("bear-inferred-from-mangle-and-removal")
             for spell,aura,label in rules.get("inspect",[]):
                 if sid==spell and observed.get(aura,0)>0 and aura not in tied:flags.append(label)
             def age(key):
@@ -325,6 +361,7 @@ def replay(folder):
         report[key]=run.get(key, {} if key=="impact_results" else [])
     report["life_boundary_actions"]=sum("life-boundary" in r["review"] for r in result)
     if spec==104:
+        report["inferred_bear_interval"]=bear_interval
         report["uncertain_inc_gcd"]=Counter(r["id"] for r in gcd if r["inc_boundary"])
         report["ironfur_active_unknown_stacks"]=sum(r["Ironfur_active"]==1 and r["Ironfur"]=="?" for r in gcd)
     report["profile_issue"] = run.get("profile_issue")
@@ -361,6 +398,8 @@ def replay(folder):
             report["gaps"]["rage_graph"] = str(exc)
             print("Rage graph excluded:", exc)
         print("Rage",report["rage"])
+    if custom is not None:
+        report["custom_rules"]=rules
     output(folder,"decisions.csv",result)
     output(folder,"gcd.csv",gcd)
     report["files_sha256"] = {
@@ -382,8 +421,9 @@ if __name__=="__main__":
     import argparse
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("folder", type=Path)
+    parser.add_argument("--rules",type=Path,help="verified per-spec JSON for a non-Guardian replay")
     args = parser.parse_args()
     try:
-        replay(args.folder)
+        replay(args.folder,json.loads(args.rules.read_text(encoding="utf-8-sig")) if args.rules else None)
     except ValueError as exc:
         parser.error(str(exc))

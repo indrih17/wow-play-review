@@ -6,6 +6,7 @@ from collections import Counter, defaultdict
 from pathlib import Path
 
 import buttons
+import episodes as episode_review
 import coverage_review
 import profile_review
 import re
@@ -187,11 +188,24 @@ def audit(folder, kit=None, capture=None, assessment=None, cooldowns=None):
         (float(e["seconds"])*1000,e["target"],"") for e in events
         if e["source"]==actor and e["event"]=="SWING_DAMAGE"]
     choices=buttons.audit(actor,events,casts,swings) if guardian else None
+    custom={}
+    if report.get("custom_rules"):
+        rules=episode_review.validate(report["custom_rules"],run)
+        custom=episode_review.custom(run,events,casts,rules)
+        if cooldowns is None:
+            cooldowns=rules.get("cooldowns")
+    queue=episode_review.queue(choices,casts,custom,history)
     overview=coverage_review.summarize(run,events,casts,inv,choices,cooldowns)
+    overview["inspection_queue"]=[{k:v for k,v in x.items() if k!="episodes"} for x in queue]
+    overview["adapter"]="Guardian" if guardian else "custom" if report.get("custom_rules") else "inventory only"
+    overview["unknown_actions"]=sum(x["kind"] in ("unknown","unpaired","overlap") for x in casts.values())
+    overview["custom_signals"]=custom
+    overview["rules"]=report.get("custom_rules")
     overview["loadout"]=profile_review.recorded(run)
     overview["replay_fingerprint"]=profile_review.signature(report["files_sha256"])
     review_lines={x["line"] for x in casts.values() if x["kind"] in ("gcd","overlap","unknown","unpaired")}
     windows={w["line"] for signal in choices["signals"].values() for w in signal["windows"]} if guardian else set()
+    windows.update(w["line"] for signal in custom.values() for w in signal["windows"])
     needed={s for s,v in inv.items() if v["disposition"]=="review"}
     fingerprint=hashlib.sha256(json.dumps([report["files_sha256"],kit,streams,gaps,choices,overview],
                                            sort_keys=True).encode()).hexdigest()
@@ -220,7 +234,7 @@ def audit(folder, kit=None, capture=None, assessment=None, cooldowns=None):
                 counts_match=report["counts_match"],gaps=report["gaps"],kit_supplied=bool(kit),
                 supplemental_gaps=gaps,outcome_rows={k:len(v) for k,v in streams.items()},
                 buttons=choices,unreviewed_buttons=[] if assessment is not None else sorted(review_lines),
-                abilities=inv,history=history,leads=leads,assessment=assessment,
+                abilities=inv,history=history,leads=leads,assessment=assessment,inspection_queue=queue,
                 unreviewed=[] if assessment is not None else sorted(needed))
 
 

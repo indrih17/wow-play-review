@@ -60,8 +60,13 @@ def insertions(casts, end, cooldowns, start=0):
             spans.append(dict(first=left,last=right,previous=prev,following=nxt,
                               check_initial_ready=prev is None,interior_gaps=gaps,
                               gcd_lines=[k for t,_,k in gcd if left<=t<=right]))
-        results[sid]=dict(assumed_seconds=cd,windows=spans,
-                          shorter_observed=any(v-u<cd-.075 for u,v in zip(used,used[1:])))
+        short=any(v-u<cd-.075 for u,v in zip(used,used[1:]))
+        missing=[k for k,v in (("start",start),("end",end)) if v is None]
+        results[sid]=dict(assumed_seconds=cd,windows=spans,shorter_observed=short,
+                          missing_bounds=missing, uses=len(used),
+                          status=("variable_or_wrong_cooldown" if short else
+                                  "incomplete_bounds" if missing else
+                                  "inspect" if spans else "no_fixed_slot"))
     return results
 
 def summarize(run, events, casts, inventory, choices, cooldowns=None):
@@ -82,7 +87,10 @@ def summarize(run, events, casts, inventory, choices, cooldowns=None):
         cooldowns = {"204066":60} if choices and "204066" in inventory else {}
     if not isinstance(cooldowns,dict):
         raise ValueError("cooldowns must be a mapping")
-    summary["fixed_cooldowns"] = insertions(casts,end,cooldowns,0 if local else None)
+    start = 0 if local else run.get("start_s")
+    summary["bounds"] = dict(start=start, end=end, source=run.get("bounds_source"),
+                             complete=start is not None and end is not None)
+    summary["fixed_cooldowns"] = insertions(casts,end,cooldowns,start)
     if choices is None:
         return summary
     grouped = defaultdict(list)

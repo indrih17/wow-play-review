@@ -220,7 +220,21 @@ def damage_kind(text):
     return "unknown"
 
 
-def convert(folder,url,spec,out,patch):
+def bounds_options(p):
+    p.add_argument("--duration-ms",type=int,help="verified full fight length on the WCL event clock")
+    p.add_argument("--bounds-source",help="where both event-clock boundaries were verified")
+
+
+def fight_bounds(scope,rows,duration_ms,source):
+    if duration_ms is None and source is None:
+        return {}
+    if (type(duration_ms)!=int or duration_ms<=0 or not isinstance(source,str) or not source.strip()
+            or set(scope)-{"fight","source"} or any(row[0]>duration_ms for row in rows)):
+        raise ValueError("verify full unfiltered fight duration and event-clock evidence")
+    return dict(start_s=0,duration_s=duration_ms/1000,bounds_source=source.strip())
+
+
+def convert(folder,url,spec,out,patch,duration_ms=None,bounds_source=None):
     streams={k:v for k,v in load(folder,url).items() if not k.startswith("rotation_")}
     q=parse(url)[1]
     src=q["source"]
@@ -352,6 +366,7 @@ def convert(folder,url,spec,out,patch):
     except (ValueError,TypeError,KeyError,IndexError,AttributeError) as exc:
         info["profile_issue"]=str(exc) or "profile unavailable"
         print("Event review only. Verify profile:", info["profile_issue"])
+    info.update(fight_bounds(q,rows,duration_ms,bounds_source))
     normalize(url,info,out)
     if impacts:
         with (out/"impacts.jsonl").open("x", encoding="utf-8") as file:
@@ -370,5 +385,6 @@ if __name__=="__main__":
     p.add_argument("out",type=Path)
     p.add_argument("--spec",type=int,required=True)
     p.add_argument("--patch",default="unknown")
+    bounds_options(p)
     a=p.parse_args()
-    convert(a.folder,a.url,a.spec,a.out,a.patch)
+    convert(a.folder,a.url,a.spec,a.out,a.patch,a.duration_ms,a.bounds_source)

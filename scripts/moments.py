@@ -118,7 +118,7 @@ def window(run, report, events, casts, *, line=None, at=None, before=6, after=4,
         at = float(casts.get(str(line), anchor)["seconds"])
     if not math.isfinite(at):
         raise ValueError("invalid time")
-    duration = run.get("duration_s") if not run.get("url") else None
+    duration = run.get("duration_s") if not run.get("url") or run.get("bounds_source") else None
     if duration is not None and not 0 <= at <= duration:
         raise ValueError("time outside selected attempt")
     guard = report["guard_ms"] / 1000

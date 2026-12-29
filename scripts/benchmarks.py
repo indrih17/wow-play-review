@@ -4,7 +4,8 @@ import json
 from collections import Counter
 from pathlib import Path
 from statistics import median
-from urllib.parse import urlsplit
+from urllib.parse import urlsplit, parse_qs
+import re
 
 import moments
 import wcl
@@ -87,6 +88,16 @@ def check(data,meta):
     return start,end
 
 
+def cue_uncertain(review,sid):
+    """Only a change of this signal can invalidate its pre-cast snapshot."""
+    for flag in review.split(" | "):
+        if flag.startswith("boundary:"):
+            ids=flag.partition(":")[2].split("/")
+            if not all(s.isdigit() for s in ids) or sid in ids:
+                return True
+    return False
+
+
 def metric(data,meta):
     start,end=check(data,meta)
     run=data["run"]
@@ -103,24 +114,38 @@ def metric(data,meta):
     if int(run["spec"])!=104:
         return out
     out["choices"]={}
-    for sid,(name,_) in SIGNALS.items():
+    for sid,(name,consumers) in SIGNALS.items():
         channel=STREAMS[sid]
         if run.get("url") and (not run.get("coverage",{}).get(channel)
                               or channel in data["report"].get("gaps",{})):
             continue
-        ev=[x for x in data["events"] if x["target"]==str(run["guid"]) and x["id"]==sid
-            and start<=float(x["seconds"])<end]
+        stream=[x for x in data["events"] if x["target"]==str(run["guid"]) and x["id"]==sid]
+        ev=[x for x in stream if start<=float(x["seconds"])<end]
         counts=Counter(x["event"] for x in ev)
         fresh,repeat=counts["SPELL_AURA_APPLIED"],counts["SPELL_AURA_REFRESH"]
         if fresh+repeat:
             out["signals"][name]=dict(gains=fresh+repeat,refreshes=repeat,
                 refresh_fraction=repeat/(fresh+repeat))
         # Compare decisions under the same visible signal, not ability totals alone.
-        eligible=[x for x in acts if x["kind"]=="gcd" and x["id"] in CORE and
+        candidates=[x for x in acts if x["kind"]=="gcd" and x["id"] in CORE and
                   x.get("Bear")=="1" and x.get(name)=="1" and
                   x.get("inc_boundary")!="True" and x.get("form_boundary")!="True" and
-                  "boundary:" not in x.get("review","") and
                   json.loads(x.get("aura_age_s") or "{}").get(name,0)>.45]
+        eligible=[]
+        for x in candidates:
+            if cue_uncertain(x.get("review",""),sid):
+                # The pre-cast aura was already active. Only an isolated removal
+                # at the exact success timestamp of its consumer is unambiguous.
+                t=float(x["seconds"])
+                near=[e for e in stream if abs(float(e["seconds"])-t)<=.015001]
+                matched=(x["id"] in consumers and len(near)==1 and
+                         near[0]["event"]=="SPELL_AURA_REMOVED" and
+                         float(near[0]["seconds"])==t==float(x.get("success_s") or t))
+                if not matched:
+                    out.setdefault("excluded_boundaries",{}).setdefault(name,[]).append(x["line"])
+                    continue
+                out.setdefault("consumer_removals",{}).setdefault(name,[]).append(x["line"])
+            eligible.append(x)
         if name in ("Ravage","DreamConduit"):
             eligible=[x for x in eligible if x.get("rage_confidence")=="estimated"
                       and not x.get("rage_warning") and float(x.get("rage_before_estimate") or 0)>=40]
@@ -128,6 +153,41 @@ def metric(data,meta):
             out["choices"][name]=dict(decisions=len(eligible),actions=Counter(x["id"] for x in eligible),
                 lines=[x["line"] for x in eligible])
     return out
+
+
+def verify_ranking(other,m,context):
+    link=urlsplit(m["ranking_url"])
+    if (link.scheme!="https" or link.netloc not in ("www.warcraftlogs.com","warcraftlogs.com")
+            or not re.fullmatch(r"/zone/rankings/\d+/?",link.path) or link.fragment):
+        raise ValueError("expected WCL zone ranking")
+    filters=parse_qs(link.query,keep_blank_values=True)
+    if any(len(v)!=1 or not v[0] for v in filters.values()):
+        raise ValueError("ambiguous ranking filters")
+    expected=context.get("ranking_filters")
+    if not isinstance(expected,dict) or not all(known(expected.get(k)) for k in ("class","spec","boss","metric")):
+        raise ValueError("verify class, spec, WCL boss and metric filters")
+    if int(other["run"]["spec"])==104 and (expected["class"],expected["spec"])!=("Druid","Guardian"):
+        raise ValueError("ranking specialization conflicts with Guardian replay")
+    if {k:v[0] for k,v in filters.items() if k!="page"}!=expected:
+        raise ValueError("ranking filters do not match selection")
+    if str(context.get("ranking_zone"))!=link.path.strip("/").split("/")[-1]:
+        raise ValueError("different ranking zone")
+    row=m.get("rank_row",{})
+    if (row.get("player")!=m["player"] or row.get("rank")!=m["rank"]
+            or not known(row.get("date")) or not known(row.get("text"))
+            or str(row.get("source"))!=str(other["run"]["guid"])):
+        raise ValueError("verify visible ranking row, date, and ranked actor")
+    if str(m["rank"])!=row["text"].split()[0].rstrip(".") or m["player"].split("-")[0].strip().casefold() not in row["text"].casefold():
+        raise ValueError("rank or character absent from visible row")
+    base,q=wcl.parse(row["report"])
+    ref,scope=wcl.parse(other["run"]["url"])
+    if base!=ref or q.get("fight")!=scope["fight"] or q.get("source",scope["source"])!=scope["source"]:
+        raise ValueError("ranking row does not link to this report and fight")
+    if m["difficulty"].startswith("+") and row.get("key")!=m["difficulty"]:
+        raise ValueError("different ranked key level")
+    if not all(known(x.get("window_evidence",{}).get(k)) for x in (context,m)
+               for k in ("targets","duties","buffs","phase")):
+        raise ValueError("verify reachable targets, assignments, buffs and phase")
 
 
 def top(base, context, peers):
@@ -142,10 +202,7 @@ def top(base, context, peers):
                 raise ValueError("same player or repeated log")
             if not ref or not known(m.get("ranking_url")) or type(m.get("rank"))!=int or m["rank"]<1:
                 raise ValueError("missing WCL report or ranking evidence")
-            ranking=urlsplit(m["ranking_url"])
-            if (ranking.scheme!="https" or ranking.netloc not in ("www.warcraftlogs.com","warcraftlogs.com")
-                    or "rankings" not in ranking.path.split("/")):
-                raise ValueError("expected WCL ranking link")
+            verify_ranking(other,m,context)
             if type(context.get("max_rank"))!=int or m["rank"]>context["max_rank"]:
                 raise ValueError("outside declared leaderboard selection")
             if int(base["run"]["spec"])!=int(other["run"]["spec"]):
@@ -171,6 +228,7 @@ def top(base, context, peers):
             players.add(m["player"].strip().casefold())
             result["included"].append(dict(url=ref,rank=m["rank"],ranking_url=m["ranking_url"],
                 window=m["window"],evidence=m["evidence"],differences=diff,metrics=measures,
+                rank_row=m["rank_row"],window_evidence=m["window_evidence"],
                 talent_equivalence=m.get("talent_equivalence")))
         except (ValueError,TypeError,KeyError,AttributeError,IndexError) as err:
             result["excluded"].append(dict(url=ref,reason=str(err)))

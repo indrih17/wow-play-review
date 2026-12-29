@@ -17,6 +17,8 @@ Treat every rotational ability as if the player had asked “How often did I mis
 
 ## Check coverage before ranking
 
+Start with overview.inspection_queue. Open the full episodes behind each recurring reason. Compare one rejected case and one successful response to the same cue. Separate confirmed losses, delays, justified holds and missing evidence. A row is a search lead. Never promote a count of tagged attacks to a count of mistakes. Check omitted buttons, unflagged decisions and off-GCD timing too. For other specs use the [verified rule adapter](references/rotation.md#other-specializations) when evidence permits.
+
 Work in both directions. From **each decision**, test the strongest available alternatives. From **each ability or effect**, trace all opportunities including those with no input. Use the [whole-fight pass](references/rotation.md) by default. Keep a compact ledger with evidence and exclusions per ability, including zero uses, every proc chain, lost resets, resource caps and partial data. Inspect the raw events for anything outside the adapter. If a family cannot be checked, say which evidence is missing.
 
 For each recurring loss distinguish recorded events, earlier playable opportunities, justified holds, competing actions and unresolved cases. Reconcile the totals. Rebuild the next decisions after a swap, removing gains and resets caused by the displaced action. Never claim an extra use merely because an earlier press was possible.
@@ -36,13 +38,11 @@ Group related symptoms and repeated cases under one correction. Count only disti
 ## Coach the next pull
 
 - Start with the clearest timestamp for the top rotation correction. Show what the player pressed or skipped, what was available, the consequence and what to press instead. Give a visible cue and a short sequence using familiar spell names. Cite the fight or file and use fight-relative time.
-- Lead with one to three practical lessons. Then proactively show material findings from the rest of the kit, grouped briefly by ability. Include proc counts and preventability, a representative timestamp, a better sequence and one justified exception when relevant. Provide a compact per-ability breakdown or a local report for long keys so the player need not ask about each spell. Keep raw logs private. If no rotation mistake is supported, say so within the checked scope.
+- Lead with one to three practical lessons. For each, include a time, sequence, consequence, recurrence and justified exceptions. Cover the rest of the rotation in a few lines or a local appendix, including proc accounting and what could actually be prevented. Keep raw logs private. If no rotation mistake is supported, say so within the checked scope.
 - If useful, add at most one sentence **after** the rotation under a secondary label such as «Дополнительно». Keep deaths, wipes, interrupts and defensives out of the numbered findings, headlines and practice goal in an open review. Give details only on explicit request.
 - After rotation lessons add a short comparison when useful. Give the observed rate and denominator, reference sample and links, the relevant build difference, and what it changes in play. Distinguish the player's own control, peers and the model. Separate a gear correction from a button correction. Disclose missing references briefly. End with one rotation cue to practice if supported by the evidence.
 
-Example for a verified Guardian episode
-
-> **25:02 — вместо первого «Лунного огня» стоило нажать «Взбучку».** Дух уже вернул её, а ты дважды нажал «Лунный огонь» без усиления. Из-за этого «Взбучка» пошла на 2,3 секунды позже. В этом окне после «Увечья» сразу жми «Взбучку». Появился дух — проверь, какие кнопки снова готовы.
+For each leading correction contrast a missed opportunity with a successful response to the same cue in this fight when available. Use observed timing and targets. Never copy a timestamp or a spell priority from a different review.
 
 ## Evidence and tools
 

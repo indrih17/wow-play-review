@@ -45,6 +45,9 @@ Illustrative structure for one matched window. Replace all examples, including t
   "effective_ilvl": 335, "ilvl_tolerance": 3,
   "window": [20, 45], "fight_seconds": 1500,
   "ranking_metric": "<leaderboard and partition>", "max_rank": 20,
+  "ranking_zone": "55",
+  "ranking_filters": {"boss":"<WCL boss ID>","metric":"dps","class":"Druid","spec":"Guardian"},
+  "window_evidence": {"targets":"<reachable enemies>","duties":"<role and interrupts>","buffs":"<effects>","phase":"<verified boundaries>"},
   "shared_buttons": ["33917", "77758", "441605", "213771"],
   "success": true, "verified": true
 }
@@ -53,6 +56,10 @@ Illustrative structure for one matched window. Replace all examples, including t
 Use a stable map ID for keys. Each peer also needs a numeric rank and ranking_url pointing to the verified WCL rankings. For differing talent representations, add talent_equivalence only with concrete evidence of equal relevant mechanics. Exclude mismatched talents that change this decision. The shared_buttons list must contain only known available manual casts for **all** selected actors. Missing casts in that list can count as zero. Never include a talent that one actor lacks, passive damage or companion IDs.
 
 The script accepts one verified window per replay per invocation. It checks matching context, a configurable item-level margin (default three), and durations within 10%. These tolerances screen candidates only. Compare per-player medians and ranges with sample sizes. Below three distinct peers it withholds aggregate benchmarks. In choices, each denominator is an eligible observed attack under the cue, not a count of procs. Check the actual target and safety before advising. For unsupported specs or incomplete captures use a manual evidence comparison with the same checks.
+
+Copy all selected URL filters including heroTree, partition and bracket if present into ranking_filters as strings, excluding page. Use the actual zone and WCL encounter ID. The map ID and the WCL ranking boss ID may differ. Use Name-Realm-Region as player. Each peer also needs a rank_row object with player, integer rank, visible row text starting with the rank, date, linked report URL with fight, verified actor source and key (e.g. "+19"). Field names are player, rank, text, date, report, source, key. Capture window_evidence on both sides. A matching URL cannot verify the truth of manual notes. Inspect the row and linked report before using the comparison. If evidence is insufficient, give individual examples without a pooled benchmark.
+
+Refer to excluded_boundaries for events too close to the observed cue. An unrelated aura does not discard the cast. An isolated removal at the exact success time of a known consumer with an established pre-cast aura is retained in consumer_removals. Check actual consumption separately via proc windows. The choices ratio measures attacks under a cue.
 
 ## Saved SimC results
 
