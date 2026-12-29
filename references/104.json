@@ -1,0 +1,8 @@
+{
+  "auras":{"102558":"Incarnation","93622":"Gore","192081":"Ironfur","5487":"Bear","22812":"Barkskin","61336":"SurvivalInstincts","1308176":"DreamConduit","1308647":"AnsweredCalling","1301286":"GorestainedClaws","213708":"GalacticGuardian","441602":"Ravage"},
+  "gcd":[99,768,783,1126,1850,2782,2908,5487,6807,8921,8936,20484,22842,33917,77758,77761,77764,102793,106898,204066,213771,400254,441605],
+  "off":[5215,6795,16979,22812,58984,61336,61391,102417,102558,106839,192081,1264426,1295132,1297761,1269658,1261867,1261868,1261870,1261872],
+  "triggered":[1214740,1216138,1218334,1218610,1287798],
+  "companions":{"1270292":"204066","93985":"106839"},
+  "inspect":[["6807","1308176","Maul during Dream Conduit"],["8921","213708","Moonfire during Galactic Guardian"],["77758","93622","Thrash during Gore"],["33917","102558","Mangle during Incarnation"],["77758","102558","Thrash during Incarnation"],["213771","93622","Swipe during Gore"]]
+}

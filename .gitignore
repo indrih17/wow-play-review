@@ -1,0 +1,14 @@
+__pycache__/
+*.py[cod]
+.venv/
+.env
+.env.*
+*WoWCombatLog*.txt
+*.csv
+*.jsonl
+*.log
+*.simc
+*.zip
+*.json
+!references/104.json
+inbox.url
