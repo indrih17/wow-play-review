@@ -1,6 +1,8 @@
 # Match the model to the observation
 
-Use this reference for a requested simulation or a consequential choice that event evidence cannot settle. Decide what would change the advice before running a comparison. Stop when the remaining uncertainty cannot change the coaching point. Give the player the practical result. Include the build, assumptions and uncertainty for any quantitative claim.
+For comparisons, start with [saved reports](benchmarks.md). The acquisition, profile execution and experiment instructions below apply only when the user explicitly wants a new simulation. A request to compare with SimC alone does not require execution. No engine launch, build, download, profile check or remote job in read-only mode.
+
+Respect any quiet mode or resource ceiling. A thread count is not a hard CPU or power cap. If a required ceiling cannot be enforced on the whole process tree, stay with saved evidence. When permitted, use one process, one worker and no concurrent jobs. Include build, assumptions and uncertainty for any quantitative claim.
 
 Use the encounter date, region, Live/PTR, game patch, hotfixes and season. Profile the selected actor, never the uploader by assumption. Keep input data local. Use Python 3.10+ and a new temporary directory outside repositories. All script paths here are relative to the installed skill. Discover Python via the environment or bundled runtime, no fixed drive or account.
 

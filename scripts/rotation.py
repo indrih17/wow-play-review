@@ -7,6 +7,7 @@ from pathlib import Path
 
 import buttons
 import coverage_review
+import profile_review
 import re
 import rendered
 import wcl
@@ -187,6 +188,8 @@ def audit(folder, kit=None, capture=None, assessment=None, cooldowns=None):
         if e["source"]==actor and e["event"]=="SWING_DAMAGE"]
     choices=buttons.audit(actor,events,casts,swings) if guardian else None
     overview=coverage_review.summarize(run,events,casts,inv,choices,cooldowns)
+    overview["loadout"]=profile_review.recorded(run)
+    overview["replay_fingerprint"]=profile_review.signature(report["files_sha256"])
     review_lines={x["line"] for x in casts.values() if x["kind"] in ("gcd","overlap","unknown","unpaired")}
     windows={w["line"] for signal in choices["signals"].values() for w in signal["windows"]} if guardian else set()
     needed={s for s,v in inv.items() if v["disposition"]=="review"}

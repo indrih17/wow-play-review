@@ -29,6 +29,8 @@ Run the full audit before choosing lessons. Its overview is also available with 
 
 Read overlapping_choices as competing signals for the same press. Each row points back to the full decision. Check whether a stronger alternative was already usable on its own merits. Later events can measure consequences only. Review without_direct_row for absorption, misses, uncollected hits and target access before calling an attack wasted.
 
+Read overview.loadout and overview.replay_fingerprint. Use [comparisons](benchmarks.md) to check equipment, build and matched references. Missing profile fields do not invalidate the event pass.
+
 ## Optional reproducible coverage check
 
 For machine validation use --assessment FILE with the same inputs. Copy fingerprint and supply abilities keyed by unreviewed ID, buttons by every unreviewed_buttons line (including unflagged GCDs and unknown actions), and windows by every unreviewed_windows start line. Each entry needs status (change, sound, tradeoff, effect or unknown), evidence and reason. A change also needs alternative. This checks coverage of notes against the inputs. It cannot verify the conclusions or find omissions outside the recorded streams. Never ask the player to fill these fields.

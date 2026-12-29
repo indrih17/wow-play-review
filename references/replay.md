@@ -1,5 +1,7 @@
 # Capture, normalize and replay
 
+For a normal review omit --simc and skip check_actor.py, building, profile execution and paired runs. Use [read-only comparisons](benchmarks.md). Only follow optional execution steps if a new simulation is explicitly requested and the limits in [model.md](model.md) are met.
+
 ## Local logs
 
 Use Python 3.10+ and paths relative to this skill. For a local request use the specified path, WOW_LOGS or game installation. Run `python scripts/review.py --logs PATH --out NEW` for a key, add `--mode boss` for an encounter. Default selection is the latest bounded success by embedded time and recorder by source flags. For a wipe, failed key or specific attempt use `--list`, then one file with `--index N` (1-based). Select `--player exact-name-or-GUID` when needed. Check date, spec, patch, newer partials and outcome. After extraction succeeds run `python scripts/decisions.py NEW`. Read replay.json, then the interpretation section below. For unsupported logs inspect bounded raw evidence.
